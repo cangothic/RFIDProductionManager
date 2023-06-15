@@ -26,5 +26,5 @@ class SendMsgManager():
         msg_list = list_info_tags
         msg_json = json.dumps(msg_list, indent=4, sort_keys=True, default=str)
         msg = Message(msg_json)
-        await self.module_client.send_message_to_output(msg, "to_cloud")
+        await self.module_client.send_message_to_output(msg, "generateLabel")
         print("Mensaje de activacion de antenas enviado")
