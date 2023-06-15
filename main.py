@@ -89,6 +89,7 @@ async def main():
                             # Envía trama de activación de antena al módulo de lectura
                             await send_msg_mgr.active_ant()
                             # Activa la banda
+                            print("Activa banda")
                             # Luces DMX en verde y enciende luz piloto verde
                             process_state = 'active'
                             in_s = in_s_new
@@ -110,6 +111,7 @@ async def main():
                             # Envía trama de desactivación de antena al módulo de lectura
                             await send_msg_mgr.deactive_ant()
                             # Desactiva la banda
+                            print("Desactiva banda")
                             # Luces DMX en rojo, apaga luz piloto verde y enciende luz piloto rojo
                             process_state = 'deactive'
                     if in_s_new == pre and in_s_deact_time is not None:
@@ -140,6 +142,7 @@ async def main():
                             ).microsecond
                         if out_s_time_ms*1e-3 >= ANTIBOUND_SENSOR:
                             # Desactiva la banda
+                            print("Desactiva banda")
                             out_s = out_s_new
                             out_s_time = None
                     if (
@@ -155,6 +158,7 @@ async def main():
                             ).microsecond
                         if out_s_time_ms*1e-3 >= ANTIBOUND_SENSOR:
                             # Activa la banda
+                            print("Activa banda")
                             out_s = out_s_new
                             out_s_time = None
 
@@ -163,20 +167,18 @@ async def main():
                         out_s_time = None
 
                 except Exception as error:
-                    print("Excepcion en revision del sensor entrada", error)
+                    print("Excepcion en revision del sensor salida", error)
                     print('\nTraceback:', traceback.format_exc())
 
         async def tags_actions(message):
+            print("\nRecibe etiquetas")
             tags = json.loads(message.data)["tags"]
-            for tag in tags:
-                print("tag:", tag)
             list_info_tags = get_info_tags.get_info(tags)
-            print('Envia info a nube:', list_info_tags)
+            print('Envia info a desconectado:', list_info_tags)
             await send_msg_mgr.send_tags(list_info_tags)
 
         async def message_handler(message):
             """ Función para manejar los mensajes que recibe el módulo IoT """
-            print('\nCodigo recibido:', message.data)
             dic_entradas = {"tags_event": tags_actions}
             try:
                 metodo = dic_entradas[message.input_name]
