@@ -74,6 +74,7 @@ async def main():
                 await asyncio.sleep(TIME_CHECK_SENSOR*1e-3)
                 try:
                     in_s_new = GPIO.input(IN_S_PIN)
+                    print('in_sensor:', in_s_new)
                     if (
                         in_s == n_pre and in_s_new == pre and
                         process_state == 'deactive'
@@ -84,8 +85,8 @@ async def main():
                         else:
                             in_s_time_ms = (
                                 datetime.now() - in_s_time
-                            ).microsecond
-                        if in_s_time_ms*1e-3 >= ANTIBOUND_SENSOR:
+                            ).total_seconds()
+                        if in_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
                             # Envía trama de activación de antena al módulo de lectura
                             await send_msg_mgr.active_ant()
                             # Activa la banda
@@ -106,8 +107,8 @@ async def main():
                         else:
                             in_s_deact_time_min = (
                                 datetime.now() - in_s_deact_time
-                            ).min
-                        if in_s_deact_time_min >= DEACTIVE_TIME:
+                            ).total_seconds()
+                        if in_s_deact_time_min >= DEACTIVE_TIME*60:
                             # Envía trama de desactivación de antena al módulo de lectura
                             await send_msg_mgr.deactive_ant()
                             # Desactiva la banda
@@ -129,6 +130,7 @@ async def main():
                 await asyncio.sleep(TIME_CHECK_SENSOR*1e-3)
                 try:
                     out_s_new = GPIO.input(OUT_S_PIN)
+                    print('out_sensor:', out_s_new)
                     if (
                         out_s == n_pre and out_s_new == pre and
                         process_state == 'active'
@@ -139,8 +141,8 @@ async def main():
                         else:
                             out_s_time_ms = (
                                 datetime.now() - out_s_time
-                            ).microsecond
-                        if out_s_time_ms*1e-3 >= ANTIBOUND_SENSOR:
+                            ).total_seconds()
+                        if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
                             # Desactiva la banda
                             print("Desactiva banda")
                             out_s = out_s_new
@@ -155,8 +157,8 @@ async def main():
                         else:
                             out_s_time_ms = (
                                 datetime.now() - out_s_time
-                            ).microsecond
-                        if out_s_time_ms*1e-3 >= ANTIBOUND_SENSOR:
+                            ).total_seconds()
+                        if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
                             # Activa la banda
                             print("Activa banda")
                             out_s = out_s_new
@@ -174,8 +176,11 @@ async def main():
             print("\nRecibe etiquetas")
             tags = json.loads(message.data)["tags"]
             list_info_tags = get_info_tags.get_info(tags)
-            print('Envia info a desconectado:', list_info_tags)
-            await send_msg_mgr.send_tags(list_info_tags)
+            if list_info_tags != []:
+                print('Envia info a desconectado:', list_info_tags)
+                await send_msg_mgr.send_tags(list_info_tags)
+            else:
+                print("No hay etiquetas validas")
 
         async def message_handler(message):
             """ Función para manejar los mensajes que recibe el módulo IoT """
