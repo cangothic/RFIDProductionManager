@@ -27,4 +27,4 @@ class SendMsgManager():
         msg_json = json.dumps(msg_list)
         msg = Message(msg_json)
         await self.module_client.send_message_to_output(msg, "generateLabel")
-        print("Mensaje de activacion de antenas enviado")
+        print("Mensaje de etiquetas enviado")

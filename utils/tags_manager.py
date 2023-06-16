@@ -35,11 +35,11 @@ class GetInfoTags():
                 epc_tag = tag[9:21]
                 user_tag = tag[21:47]
                 info_tag = {
-                    "idTagContainer": self.get_int_dec(epc_tag[0:4]),
-                    "id_type_container": self.get_int_dec(epc_tag[4:5]),
-                    "idTagZone": self.get_int_dec(user_tag[0:8]),
-                    "idTagCutter": self.get_int_dec(user_tag[8:13]),
-                    "id_supervisor": self.get_int_dec(user_tag[13:17]),
+                    "IdTagContainer": self.get_int_dec(epc_tag[0:4]),
+                    "IdTypeContainer": self.get_int_dec(epc_tag[4:5]),
+                    "IdTagZone": self.get_int_dec(user_tag[0:8]),
+                    "IdTagCutter": self.get_int_dec(user_tag[8:13]),
+                    "IdSupervisor": self.get_int_dec(user_tag[13:17]),
                     "Date": self.get_int_dec(user_tag[17:22]),
                     "Amount": self.get_int_dec(user_tag[22:24]),
                     "IdTypeAmount": self.get_int_dec(user_tag[24:25]),
