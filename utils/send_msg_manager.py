@@ -20,11 +20,11 @@ class SendMsgManager():
         msg_json = json.dumps(msg_dict, indent=4, sort_keys=True, default=str)
         msg = Message(msg_json)
         await self.module_client.send_message_to_output(msg, "ant_action")
-        print("Mensaje de activacion de antenas enviado")
+        print("Mensaje de desactivacion de antenas enviado")
 
     async def send_tags(self, list_info_tags):
         msg_list = list_info_tags
-        msg_json = json.dumps(msg_list, indent=4, sort_keys=True, default=str)
+        msg_json = json.dumps(msg_list)
         msg = Message(msg_json)
         await self.module_client.send_message_to_output(msg, "generateLabel")
         print("Mensaje de activacion de antenas enviado")
