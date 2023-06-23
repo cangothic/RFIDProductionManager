@@ -24,14 +24,12 @@ from utils.tags_manager import GetInfoTags
 from utils.peripheral_config import PeripheralConfig
 from utils.env_var_manager import GetEnvVarValue
 from utils.motor_driver_manager import MotorDriverManager
-from utils.pilot_light_manager import PilotLightManager
-from utils.dmx_light_manager import DmxLightManager
 from utils.iothub_client_initialization import IothubClientInit
+from utils.in_sensor_logic import InSensorLogic
 
 
 TIME_CHECK_SENSOR = int(os.environ["TIME_CHECK_SENSOR"]) # ms
 ANTIBOUND_SENSOR = int(os.environ["ANTIBOUND_SENSOR"]) # ms
-DEACTIVE_TIME = int(os.environ["DEACTIVE_TIME"]) # m
 
 n_pre = 1
 pre = 0
@@ -61,73 +59,19 @@ async def main():
         send_msg_mgr = SendMsgManager(module_client)
         get_info_tags = GetInfoTags()
         motor_mgr = MotorDriverManager()
-        pilot_mgr = PilotLightManager()
-        dmx_mgr = DmxLightManager()
+        in_sensor_logic = InSensorLogic(pre, n_pre, send_msg_mgr, motor_mgr)
 
         IN_S_PIN, OUT_S_PIN = GetEnvVarValue.get_presence_sensor_pins()
 
         async def check_sensor_in():
             global process_state
-            in_s = n_pre
-            in_s_time = None
-            in_s_deact_time = None
             while True:
                 await asyncio.sleep(TIME_CHECK_SENSOR*1e-3)
-                try:
-                    in_s_new = GPIO.input(IN_S_PIN)
-                    print('in_sensor:', in_s_new)
-                    if (
-                        in_s == n_pre and in_s_new == pre and
-                        process_state == 'deactive'
-                    ):
-                        if in_s_time == None:
-                            in_s_time = datetime.now()
-                            in_s_time_ms = 0
-                        else:
-                            in_s_time_ms = (
-                                datetime.now() - in_s_time
-                            ).total_seconds()
-                        if in_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
-                            # Envía trama de activación de antena
-                            await send_msg_mgr.active_ant()
-                            # Activa la banda
-                            motor_mgr.active_motor()
-                            # Luces DMX en verde y enciende luz piloto verde
-                            pilot_mgr.process_activated()
-                            dmx_mgr.process_activated()
-                            process_state = 'active'
-                            in_s = in_s_new
-
-                    if in_s_new == n_pre and in_s_time is not None:
-                        in_s = in_s_new
-                        in_s_time = None
-                    if (
-                        in_s_new == n_pre and process_state == 'active'
-                    ):
-                        if in_s_deact_time == None:
-                            in_s_deact_time = datetime.now()
-                            in_s_deact_time_min = 0
-                        else:
-                            in_s_deact_time_min = (
-                                datetime.now() - in_s_deact_time
-                            ).total_seconds()
-                        if in_s_deact_time_min >= DEACTIVE_TIME*60:
-                            # Envía trama de desactivación de antena
-                            await send_msg_mgr.deactive_ant()
-                            # Desactiva la banda
-                            motor_mgr.deactive_motor()
-                            # Luces DMX en rojo y enciende luz piloto rojo
-                            pilot_mgr.process_deactivated()
-                            dmx_mgr.process_activated()
-                            process_state = 'deactive'
-                    if in_s_new == pre and in_s_deact_time is not None:
-                        in_s_deact_time = None
-
-                except Exception as error:
-                    print("Excepcion en revision del sensor entrada", error)
-                    print('\nTraceback:', traceback.format_exc())
+                in_sensor_logic(process_state)
 
         async def check_sensor_out():
+            # TODO: Mover logica sensor de salida a clase
+            # TODO: Probar instancias como atributos 
             global process_state
             out_s = n_pre
             out_s_time = None

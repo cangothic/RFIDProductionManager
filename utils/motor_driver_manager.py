@@ -9,7 +9,7 @@ import RPi.GPIO as GPIO
 from utils.env_var_manager import GetEnvVarValue
 
 class MotorDriverManager():
-    " Clase para manejo del driver del motor de banda"
+    " Clase para manejo del driver del motor de banda "
 
     def __init__(self):
         self.motor_driver_pin = GetEnvVarValue.get_motor_pin()
