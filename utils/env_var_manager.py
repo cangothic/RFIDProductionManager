@@ -48,3 +48,21 @@ class GetEnvVarValue():
             print('Excepcion al obtener el pin del motor de la banda:', exc)
             print('\nTraceback:', traceback.format_exc())
         return motor_driver_pin
+
+    def get_antibound_sensor(self):
+        " Método que obtiene el tiempo de antirrebote de sensor (ms)"
+        try:
+            antibound_sensor = int(os.environ["ANTIBOUND_SENSOR"])*1e-3
+        except Exception as exc:
+            print('Excepcion al obtener el pin del motor de la banda:', exc)
+            print('\nTraceback:', traceback.format_exc())
+        return antibound_sensor
+
+    def get_deactive_time(self):
+        " Método que obtiene el tiempo de antirrebote de sensor (min)"
+        try:
+            deactive_time = int(os.environ["DEACTIVE_TIME"])*60
+        except Exception as exc:
+            print('Excepcion al obtener el pin del motor de la banda:', exc)
+            print('\nTraceback:', traceback.format_exc())
+        return deactive_time
