@@ -21,49 +21,50 @@ from azure.iot.device.aio import IoTHubModuleClient
 
 from utils.send_msg_manager import SendMsgManager
 from utils.tags_manager import GetInfoTags
+from utils.peripheral_config import PeripheralConfig
+from utils.env_var_manager import GetEnvVarValue
+from utils.motor_driver_manager import MotorDriverManager
+from utils.pilot_light_manager import PilotLightManager
+from utils.dmx_light_manager import DmxLightManager
+from utils.iothub_client_initialization import IothubClientInit
 
 
 TIME_CHECK_SENSOR = int(os.environ["TIME_CHECK_SENSOR"]) # ms
 ANTIBOUND_SENSOR = int(os.environ["ANTIBOUND_SENSOR"]) # ms
 DEACTIVE_TIME = int(os.environ["DEACTIVE_TIME"]) # m
-IN_S_PIN = int(os.environ["SENSOR_IN_PIN"])
-OUT_S_PIN = int(os.environ["SENSOR_OUT_PIN"])
 
 n_pre = 1
 pre = 0
 process_state = 'deactive'
 
 async def main():
-    """
-    """
+    """     """
 
     try:
-        print("------ Configuraciones iniciales RFID Reader Manager ------")
+        print("------ Configuraciones iniciales RFID Production Manager ------")
 
-        if sys.version < "3.7.0":
-            raise Exception(
-                f"The sample requires python 3.5.3+.\
-                    Current version of Python: {sys.version}"
-            )
+        # if sys.version < "3.7.0":
+        #     raise Exception(
+        #         f"The sample requires python 3.5.3+.\
+        #             Current version of Python: {sys.version}"
+        #     )
 
-        module_client = IoTHubModuleClient.create_from_edge_environment()
-        await module_client.connect()
-        finished = threading.Event()
+        # module_client = IoTHubModuleClient.create_from_edge_environment()
+        # await module_client.connect()
+        # finished = threading.Event()
+        module_client, finished = IothubClientInit.get_module_client()
 
         print("------ Inicio sistema RFID Reader Manager ------")
 
-        GPIO.setmode(GPIO.BCM)
-        GPIO.setwarnings(False)
-        GPIO.setup(IN_S_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)  # Entry
-        GPIO.setup(OUT_S_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)  # Entry
+        PeripheralConfig.set_peripherals()
 
         send_msg_mgr = SendMsgManager(module_client)
         get_info_tags = GetInfoTags()
+        motor_mgr = MotorDriverManager()
+        pilot_mgr = PilotLightManager()
+        dmx_mgr = DmxLightManager()
 
-        # print('Consulta serial')
-        # light = LightManager().connect_serial()
-        # print('Conecta dmx')
-        # dmx = DMX(light)
+        IN_S_PIN, OUT_S_PIN = GetEnvVarValue.get_presence_sensor_pins()
 
         async def check_sensor_in():
             global process_state
@@ -87,11 +88,13 @@ async def main():
                                 datetime.now() - in_s_time
                             ).total_seconds()
                         if in_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
-                            # Envía trama de activación de antena al módulo de lectura
+                            # Envía trama de activación de antena
                             await send_msg_mgr.active_ant()
                             # Activa la banda
-                            print("Activa banda")
+                            motor_mgr.active_motor()
                             # Luces DMX en verde y enciende luz piloto verde
+                            pilot_mgr.process_activated()
+                            dmx_mgr.process_activated()
                             process_state = 'active'
                             in_s = in_s_new
 
@@ -109,11 +112,13 @@ async def main():
                                 datetime.now() - in_s_deact_time
                             ).total_seconds()
                         if in_s_deact_time_min >= DEACTIVE_TIME*60:
-                            # Envía trama de desactivación de antena al módulo de lectura
+                            # Envía trama de desactivación de antena
                             await send_msg_mgr.deactive_ant()
                             # Desactiva la banda
-                            print("Desactiva banda")
-                            # Luces DMX en rojo, apaga luz piloto verde y enciende luz piloto rojo
+                            motor_mgr.deactive_motor()
+                            # Luces DMX en rojo y enciende luz piloto rojo
+                            pilot_mgr.process_deactivated()
+                            dmx_mgr.process_activated()
                             process_state = 'deactive'
                     if in_s_new == pre and in_s_deact_time is not None:
                         in_s_deact_time = None
@@ -144,7 +149,7 @@ async def main():
                             ).total_seconds()
                         if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
                             # Desactiva la banda
-                            print("Desactiva banda")
+                            motor_mgr.deactive_motor()
                             out_s = out_s_new
                             out_s_time = None
                     if (
@@ -160,7 +165,7 @@ async def main():
                             ).total_seconds()
                         if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
                             # Activa la banda
-                            print("Activa banda")
+                            motor_mgr.active_motor()
                             out_s = out_s_new
                             out_s_time = None
 
@@ -226,10 +231,7 @@ async def main():
         listeners = await asyncio.gather(*tasks, return_exceptions=True)
         listeners.cancel()
 
-        # This will trigger when a Direct Method Request for "shutdown" is sent
-        # NOTE: This sample will NOT exit until a Direct Method Request is sent
         finished.wait()
-        # Once it is received, shut down the client
         await module_client.shutdown()
     except Exception as exc:
         print('Excepcion en funcion "main":', exc)
