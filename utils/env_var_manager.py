@@ -1,0 +1,50 @@
+"""
+    Módulo para manejo de variables de entorno:
+    - obtiene y procesa valores de las variables de entorno
+    Requirimientos =>
+"""
+
+import os
+import traceback
+
+
+class GetEnvVarValue():
+    """
+        Clase dedicada al manejo de variables de entorno:
+        - obtención y procesamiento de los valores de variables de entorno
+    """
+
+    def __init__(self) -> None:
+        pass
+
+    def get_presence_sensor_pins():
+        " Método que obtiene los pines de los sensores de presencia "
+        try:
+            in_s_pin = int(os.environ["IN_SENSOR_PIN"])
+            out_s_pin = int(os.environ["OUT_SENSOR_PIN"])
+        except Exception as exc:
+            print(
+                'Excepcion al obtener los pines de sensores de presencia:',
+                exc
+            )
+            print('\nTraceback:', traceback.format_exc())
+        return in_s_pin, out_s_pin
+
+    def get_pilot_pins(self):
+        " Método que obtiene los pines de las luces pilotos "
+        try:
+            red_pilot_pin = int(os.environ["RED_PILOT_PIN"])
+            green_pilot_pin = int(os.environ["GREEN_PILOT_PIN"])
+        except Exception as exc:
+            print('Excepcion al obtener los pines de las luces pilotos:', exc)
+            print('\nTraceback:', traceback.format_exc())
+        return red_pilot_pin, green_pilot_pin
+
+    def get_motor_driver_pin(self):
+        " Método que obtiene los pines del motor de la banda "
+        try:
+            motor_driver_pin = int(os.environ["MOTOR_DRIVER_PIN"])
+        except Exception as exc:
+            print('Excepcion al obtener el pin del motor de la banda:', exc)
+            print('\nTraceback:', traceback.format_exc())
+        return motor_driver_pin
