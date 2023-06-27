@@ -11,7 +11,7 @@ class MotorDriverManager():
     " Clase para manejo del driver del motor de banda "
 
     def __init__(self, get_env_var):
-        self.motor_driver_pin = get_env_var.get_motor_pin()
+        self.motor_driver_pin = get_env_var.get_motor_driver_pin()
 
     def active_motor(self):
         " Activa el motor de la banda "

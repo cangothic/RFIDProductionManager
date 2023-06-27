@@ -10,7 +10,6 @@ import traceback
 
 import RPi.GPIO as GPIO
 
-from utils.managers.env_var_manager import GetEnvVarValue
 
 class OutSensorLogic():
     " Clase para manejo de la lógica del sensor de salida "
@@ -18,7 +17,7 @@ class OutSensorLogic():
     def __init__(self, pre, n_pre, motor_mgr, get_env_var):
         self.get_env_var = get_env_var
         self.in_s_pin, self.out_s_pin = (
-            GetEnvVarValue.get_presence_sensor_pins()
+            get_env_var.get_presence_sensor_pins()
         )
         self.antibound_sensor = self.get_env_var.get_antibound_sensor()
         self.motor_mgr = motor_mgr

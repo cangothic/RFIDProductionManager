@@ -26,9 +26,9 @@ async def main():
 
     try:
         print("----- Configuraciones iniciales RFID Production Manager -----")
-        module_client, finished = IothubClientInit().get_module_client()
+        module_client, finished = await IothubClientInit().get_module_client()
 
-        print("------ Inicio sistema RFID Reader Manager ------")
+        print("------ Inicio sistema RFID Production Manager ------")
         pre = 0
         n_pre = 1
         process_state = 'deactive'
@@ -47,13 +47,15 @@ async def main():
             nonlocal process_state
             while True:
                 await asyncio.sleep(sensor_check_time)
-                process_state = in_sensor_logic.check_logic(process_state)
+                process_state = await in_sensor_logic.check_logic(
+                    process_state
+                )
 
         async def check_sensor_out(sensor_check_time):
             nonlocal process_state
             while True:
                 await asyncio.sleep(sensor_check_time)
-                out_sensor_logic.check_logic(process_state)
+                await out_sensor_logic.check_logic(process_state)
 
         async def tags_actions(message):
             print("\nRecibe etiquetas")

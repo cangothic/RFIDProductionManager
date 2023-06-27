@@ -7,8 +7,7 @@
 
 import traceback
 
-import dmx
-
+from dmx import DMX_Serial
 
 class DmxLightManager():
     " Clase para el manejo del panel de luz DMX "
@@ -17,7 +16,7 @@ class DmxLightManager():
         # TODO: Coordinar verificación del puerto serial con antenas
         print('Inicializa el dmx')
         try:
-            self.dmx_serial = dmx.DMX_Serial(port="/dev/ttyUSB1")
+            self.dmx_serial = DMX_Serial(port="/dev/ttyUSB1")
             self.dmx_serial.start()
         except Exception as exc_port:
             print('Excepcion al conectar dmx:', exc_port)
