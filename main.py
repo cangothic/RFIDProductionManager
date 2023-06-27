@@ -1,131 +1,65 @@
 """
     Módulo dedicado a logica de funcionamiento del proyecto RFID Producción:
-    - Revisión de sensores de entrada y salida
-    - Envía acción de activar o desactivar antenas
+    - Invoca la revisión de sensores de entrada y salida
     - Recepción de etiquetas leídas, desglose y envío a la nube
-    Requirimientos => pymongo~=3.11.4, pyserial~=3.5
-
+    Requirimientos =>
 """
 
 import asyncio
-import sys
-import threading
 import traceback
-import os
 import json
-from datetime import datetime, timedelta
-import RPi.GPIO as GPIO
 
 from azure.iot.device import MethodResponse
-from azure.iot.device.aio import IoTHubModuleClient
 
-from utils.send_msg_manager import SendMsgManager
-from utils.tags_manager import GetInfoTags
-from utils.peripheral_config import PeripheralConfig
-from utils.env_var_manager import GetEnvVarValue
-from utils.motor_driver_manager import MotorDriverManager
-from utils.iothub_client_initialization import IothubClientInit
-from utils.in_sensor_logic import InSensorLogic
+from utils.config_init.iothub_client_initialization import IothubClientInit
+from utils.config_init.peripheral_config import PeripheralConfig
+from utils.managers.env_var_manager import GetEnvVarValue
+from utils.managers.motor_driver_manager import MotorDriverManager
+from utils.managers.send_msg_manager import SendMsgManager
+from utils.managers.tags_manager import GetInfoTags
+from utils.logics.in_sensor_logic import InSensorLogic
+from utils.logics.out_sensor_logic import OutSensorLogic
 
-
-TIME_CHECK_SENSOR = int(os.environ["TIME_CHECK_SENSOR"]) # ms
-ANTIBOUND_SENSOR = int(os.environ["ANTIBOUND_SENSOR"]) # ms
-
-n_pre = 1
-pre = 0
-process_state = 'deactive'
 
 async def main():
-    """     """
+    " Función principal del módulo RFIDProductionManager "
 
     try:
-        print("------ Configuraciones iniciales RFID Production Manager ------")
-
-        # if sys.version < "3.7.0":
-        #     raise Exception(
-        #         f"The sample requires python 3.5.3+.\
-        #             Current version of Python: {sys.version}"
-        #     )
-
-        # module_client = IoTHubModuleClient.create_from_edge_environment()
-        # await module_client.connect()
-        # finished = threading.Event()
-        module_client, finished = IothubClientInit.get_module_client()
+        print("----- Configuraciones iniciales RFID Production Manager -----")
+        module_client, finished = IothubClientInit().get_module_client()
 
         print("------ Inicio sistema RFID Reader Manager ------")
-
-        PeripheralConfig.set_peripherals()
-
-        send_msg_mgr = SendMsgManager(module_client)
+        pre = 0
+        n_pre = 1
+        process_state = 'deactive'
+        get_env_var = GetEnvVarValue()
         get_info_tags = GetInfoTags()
-        motor_mgr = MotorDriverManager()
-        in_sensor_logic = InSensorLogic(pre, n_pre, send_msg_mgr, motor_mgr)
+        send_msg_mgr = SendMsgManager(module_client)
+        motor_mgr = MotorDriverManager(get_env_var)
+        in_sensor_logic = InSensorLogic(
+            pre, n_pre, send_msg_mgr, motor_mgr, get_env_var
+        )
+        out_sensor_logic = OutSensorLogic(pre, n_pre, motor_mgr, get_env_var)
+        sensor_check_time = get_env_var.get_sensor_check_time()
+        PeripheralConfig(get_env_var).set_peripherals()
 
-        IN_S_PIN, OUT_S_PIN = GetEnvVarValue.get_presence_sensor_pins()
-
-        async def check_sensor_in():
-            global process_state
+        async def check_sensor_in(sensor_check_time):
+            nonlocal process_state
             while True:
-                await asyncio.sleep(TIME_CHECK_SENSOR*1e-3)
-                in_sensor_logic(process_state)
+                await asyncio.sleep(sensor_check_time)
+                process_state = in_sensor_logic.check_logic(process_state)
 
-        async def check_sensor_out():
-            # TODO: Mover logica sensor de salida a clase
-            # TODO: Probar instancias como atributos 
-            global process_state
-            out_s = n_pre
-            out_s_time = None
+        async def check_sensor_out(sensor_check_time):
+            nonlocal process_state
             while True:
-                await asyncio.sleep(TIME_CHECK_SENSOR*1e-3)
-                try:
-                    out_s_new = GPIO.input(OUT_S_PIN)
-                    print('out_sensor:', out_s_new)
-                    if (
-                        out_s == n_pre and out_s_new == pre and
-                        process_state == 'active'
-                    ):
-                        if out_s_time == None:
-                            out_s_time = datetime.now()
-                            out_s_time_ms = 0
-                        else:
-                            out_s_time_ms = (
-                                datetime.now() - out_s_time
-                            ).total_seconds()
-                        if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
-                            # Desactiva la banda
-                            motor_mgr.deactive_motor()
-                            out_s = out_s_new
-                            out_s_time = None
-                    if (
-                        out_s == pre and out_s_new == n_pre and
-                        process_state == 'active'
-                    ): 
-                        if out_s_time == None:
-                            out_s_time = datetime.now()
-                            out_s_time_ms = 0
-                        else:
-                            out_s_time_ms = (
-                                datetime.now() - out_s_time
-                            ).total_seconds()
-                        if out_s_time_ms >= ANTIBOUND_SENSOR*1e-3:
-                            # Activa la banda
-                            motor_mgr.active_motor()
-                            out_s = out_s_new
-                            out_s_time = None
-
-                    elif out_s_new == n_pre and out_s_time is not None:
-                        out_s = out_s_new
-                        out_s_time = None
-
-                except Exception as error:
-                    print("Excepcion en revision del sensor salida", error)
-                    print('\nTraceback:', traceback.format_exc())
+                await asyncio.sleep(sensor_check_time)
+                out_sensor_logic.check_logic(process_state)
 
         async def tags_actions(message):
             print("\nRecibe etiquetas")
             tags = json.loads(message.data)["tags"]
             list_info_tags = get_info_tags.get_info(tags)
-            if list_info_tags != []:
+            if list_info_tags:
                 print('Envia info a desconectado:', list_info_tags)
                 await send_msg_mgr.send_tags(list_info_tags)
             else:
@@ -169,8 +103,8 @@ async def main():
         module_client.on_method_request_received = method_handler
 
         tasks = [
-            asyncio.create_task(check_sensor_in()),
-            asyncio.create_task(check_sensor_out())
+            asyncio.create_task(check_sensor_in(sensor_check_time)),
+            asyncio.create_task(check_sensor_out(sensor_check_time))
         ]
         listeners = await asyncio.gather(*tasks, return_exceptions=True)
         listeners.cancel()
