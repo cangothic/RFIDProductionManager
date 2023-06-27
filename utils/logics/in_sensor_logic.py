@@ -10,23 +10,21 @@ import traceback
 
 import RPi.GPIO as GPIO
 
-from utils.env_var_manager import GetEnvVarValue
-from utils.pilot_light_manager import PilotLightManager
-from utils.dmx_light_manager import DmxLightManager
+from utils.managers.pilot_light_manager import PilotLightManager
+from utils.managers.dmx_light_manager import DmxLightManager
 
 class InSensorLogic():
     " Clase para manejo de la lógica del sensor de entrada "
 
-    def __init__(self, pre, n_pre, send_msg_mgr, motor_mgr):
-        self.IN_S_PIN, self.OUT_S_PIN = (
-            GetEnvVarValue.get_presence_sensor_pins()
+    def __init__(self, pre, n_pre, send_msg_mgr, motor_mgr, get_env_var):
+        self.in_s_pin, self.out_s_pin = (
+            get_env_var.get_presence_sensor_pins()
         )
-        self.ANTIBOUND_SENSOR = GetEnvVarValue.get_antibound_sensor()
-        self.DEACTIVE_TIME = GetEnvVarValue.get_deactive_time()
-        # TODO: Probar atributos de instancias
+        self.antibound_sensor = get_env_var.get_antibound_sensor()
+        self.deactive_time = get_env_var.get_deactive_time()
         self.send_msg_mgr = send_msg_mgr
         self.motor_mgr = motor_mgr
-        self.pilot_mgr = PilotLightManager()
+        self.pilot_mgr = PilotLightManager(get_env_var)
         self.dmx_mgr = DmxLightManager()
         self.pre = pre
         self.n_pre = n_pre
@@ -34,23 +32,25 @@ class InSensorLogic():
         self.in_s_time = None
         self.in_s_deact_time = None
         self.in_s_time_sec = 0
+        self.in_s_deact_time_sec = 0
 
     async def check_logic(self, process_state):
+        " Función de revisión y aplicación de lógica del sensor de entrada "
         try:
-            in_s_new = GPIO.input(self.IN_S_PIN)
+            in_s_new = GPIO.input(self.in_s_pin)
             print('in_sensor:', in_s_new)
             if (
                 self.in_s == self.n_pre and in_s_new == self.pre and
                 process_state == 'deactive'
             ):
-                if self.in_s_time == None:
+                if self.in_s_time is None:
                     self.in_s_time = datetime.now()
                     self.in_s_time_sec = 0
                 else:
                     self.in_s_time_sec = (
                         datetime.now() - self.in_s_time
                     ).total_seconds()
-                if self.in_s_time_sec >= self.ANTIBOUND_SENSOR:
+                if self.in_s_time_sec >= self.antibound_sensor:
                     # Envía trama de activación de antena
                     await self.send_msg_mgr.active_ant()
                     # Activa la banda
@@ -65,14 +65,14 @@ class InSensorLogic():
                 self.in_s = in_s_new
                 self.in_s_time = None
             if (in_s_new == self.n_pre and process_state == 'active'):
-                if self.in_s_deact_time == None:
+                if self.in_s_deact_time is None:
                     self.in_s_deact_time = datetime.now()
                     self.in_s_deact_time_sec = 0
                 else:
                     self.in_s_deact_time_sec = (
                         datetime.now() - self.in_s_deact_time
                     ).total_seconds()
-                if self.in_s_deact_time_sec >= self.DEACTIVE_TIME:
+                if self.in_s_deact_time_sec >= self.deactive_time:
                     # Envía trama de desactivación de antena
                     await self.send_msg_mgr.deactive_ant()
                     # Desactiva la banda
@@ -83,6 +83,7 @@ class InSensorLogic():
                     process_state = 'deactive'
             if in_s_new == self.pre and self.in_s_deact_time is not None:
                 self.in_s_deact_time = None
+            return process_state
 
         except Exception as error:
             print("Excepcion en logica del sensor de entrada:", error)

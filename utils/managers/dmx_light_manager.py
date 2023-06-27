@@ -5,6 +5,8 @@
     Requirimientos => pyserial~=3.5, dmx485~=1.2.1
 """
 
+import traceback
+
 import dmx
 
 
@@ -12,19 +14,25 @@ class DmxLightManager():
     " Clase para el manejo del panel de luz DMX "
 
     def __init__(self) -> None:
-        # TODO: Implementar verificación del puerto serial
+        # TODO: Coordinar verificación del puerto serial con antenas
         print('Inicializa el dmx')
-        self.dmx_serial = dmx.DMX_Serial()
-        self.dmx_serial.start()
+        try:
+            self.dmx_serial = dmx.DMX_Serial(port="/dev/ttyUSB1")
+            self.dmx_serial.start()
+        except Exception as exc_port:
+            print('Excepcion al conectar dmx:', exc_port)
+            print('\nTraceback:', traceback.format_exc())
         self.green = 24
         self.red = 10
 
     def _on(self, color):
+        " Enciende el panel de luz dmx en un color específico "
         self.dmx_serial.set_data((color,)*1)
-    
+
     def off(self):
+        " Apaga el panel de luz dmx "
         self.dmx_serial.set_data((0,)*1)
-        print(f"Apaga luces DMX")
+        print("Apaga luces DMX")
 
     def process_activated(self):
         " Establece el panel de luz en verde "

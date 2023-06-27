@@ -9,15 +9,12 @@ import traceback
 
 
 class GetEnvVarValue():
-    """
-        Clase dedicada al manejo de variables de entorno:
-        - obtención y procesamiento de los valores de variables de entorno
-    """
+    " Clase dedicada al manejo de variables de entorno "
 
     def __init__(self) -> None:
         pass
 
-    def get_presence_sensor_pins():
+    def get_presence_sensor_pins(self):
         " Método que obtiene los pines de los sensores de presencia "
         try:
             in_s_pin = int(os.environ["IN_SENSOR_PIN"])
@@ -54,15 +51,38 @@ class GetEnvVarValue():
         try:
             antibound_sensor = int(os.environ["ANTIBOUND_SENSOR"])*1e-3
         except Exception as exc:
-            print('Excepcion al obtener el pin del motor de la banda:', exc)
+            print(
+                'Excepcion al obtener el tiempo de antirrebote de sensor:',
+                exc
+            )
             print('\nTraceback:', traceback.format_exc())
         return antibound_sensor
 
     def get_deactive_time(self):
-        " Método que obtiene el tiempo de antirrebote de sensor (min)"
+        " Método que obtiene el tiempo de desactivación del proceso (min)"
         try:
             deactive_time = int(os.environ["DEACTIVE_TIME"])*60
         except Exception as exc:
-            print('Excepcion al obtener el pin del motor de la banda:', exc)
+            print(
+                "Excepcion al obtener el tiempo de desactivación del proceso:",
+                exc
+            )
             print('\nTraceback:', traceback.format_exc())
         return deactive_time
+
+    def get_sensor_check_time(self):
+        """
+            Método que obtiene el tiempo de revisión de los sensores de
+            presencia (ms)
+        """
+        try:
+            sensor_check_time = int(os.environ["SENSOR_CHECK_TIME"])*1e-3
+        except Exception as exc:
+            print(
+                """
+                Excepcion al obtener el tiempo de revisión de los sensores de
+                presencia:
+                """, exc
+            )
+            print('\nTraceback:', traceback.format_exc())
+        return sensor_check_time

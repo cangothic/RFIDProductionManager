@@ -9,15 +9,13 @@
 
 import RPi.GPIO as GPIO
 
-from utils.env_var_manager import GetEnvVarValue
-
 
 class PilotLightManager():
     " Clase para manejo de luces piloto "
 
-    def __init__(self) -> None:
+    def __init__(self, get_env_var):
         self.red_pilot_pin, self.green_pilot_pin = (
-            GetEnvVarValue.get_pilot_pins()
+            get_env_var.get_pilot_pins()
         )
 
     def _on(self, light_pin):
@@ -29,11 +27,13 @@ class PilotLightManager():
         GPIO.output(light_pin, GPIO.LOW)
 
     def process_activated(self):
+        " Aplica acciones en luces piloto al activarse el proceso "
         self._off(self.red_pilot_pin)
         self._on(self.green_pilot_pin)
         print("Apaga luz piloto roja y enciende luz piloto verde ")
 
     def process_deactivated(self):
+        " Aplica acciones en luces piloto al desactivarse el proceso "
         self._off(self.green_pilot_pin)
         self._on(self.red_pilot_pin)
         print("Apaga luz piloto verde y enciende luz piloto roja ")
