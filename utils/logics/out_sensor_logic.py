@@ -31,7 +31,7 @@ class OutSensorLogic():
         " Función de revisión y aplicación de lógica del sensor de salida "
         try:
             out_s_new = GPIO.input(self.out_s_pin)
-            print('out_sensor:', out_s_new)
+            # print('out_sensor:', out_s_new)
             if (
                 self.out_s == self.n_pre and out_s_new == self.pre and
                 process_state == 'active'

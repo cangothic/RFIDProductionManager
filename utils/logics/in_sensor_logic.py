@@ -38,7 +38,7 @@ class InSensorLogic():
         " Función de revisión y aplicación de lógica del sensor de entrada "
         try:
             in_s_new = GPIO.input(self.in_s_pin)
-            print('in_sensor:', in_s_new)
+            # print('in_sensor:', in_s_new)
             if (
                 self.in_s == self.n_pre and in_s_new == self.pre and
                 process_state == 'deactive'
