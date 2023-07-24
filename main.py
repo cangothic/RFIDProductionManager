@@ -13,6 +13,7 @@ from azure.iot.device import MethodResponse
 
 from utils.config_init.iothub_client_initialization import IothubClientInit
 from utils.config_init.peripheral_config import PeripheralConfig
+from utils.config_init.modules_check import ModulesCheck
 from utils.managers.env_var_manager import GetEnvVarValue
 from utils.managers.motor_driver_manager import MotorDriverManager
 from utils.managers.send_msg_manager import SendMsgManager
@@ -42,6 +43,7 @@ async def main():
         out_sensor_logic = OutSensorLogic(pre, n_pre, motor_mgr, get_env_var)
         sensor_check_time = get_env_var.get_sensor_check_time()
         PeripheralConfig(get_env_var).set_peripherals()
+        modules_check = ModulesCheck(send_msg_mgr)
 
         async def check_sensor_in(sensor_check_time):
             nonlocal process_state
@@ -69,7 +71,10 @@ async def main():
 
         async def message_handler(message):
             """ Función para manejar los mensajes que recibe el módulo IoT """
-            dic_entradas = {"tags_event": tags_actions}
+            dic_entradas = {
+                "tags_event": tags_actions,
+                "module_check": modules_check.update_module_state
+            }
             try:
                 metodo = dic_entradas[message.input_name]
                 await metodo(message)
@@ -103,6 +108,8 @@ async def main():
 
         module_client.on_message_received = message_handler
         module_client.on_method_request_received = method_handler
+
+        await modules_check.check_general_state()
 
         tasks = [
             asyncio.create_task(check_sensor_in(sensor_check_time)),

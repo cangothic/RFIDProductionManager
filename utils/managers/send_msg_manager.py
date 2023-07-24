@@ -15,6 +15,15 @@ class SendMsgManager():
     def __init__(self, module_client):
         self.module_client = module_client
 
+
+    async def send_general_state(self):
+        " Envía mensaje a módulos para informar sobre el estado general "
+        msg_dict = {"general_state": True}
+        msg_json = json.dumps(msg_dict, indent=4, sort_keys=True, default=str)
+        msg = Message(msg_json)
+        await self.module_client.send_message_to_output(msg, "general_state")
+        print("Mensaje de estado general enviado")
+
     async def active_ant(self):
         " Envía mensaje a RFID Reader Manager para activación de antenas "
         msg_dict = {"action": "active"}
