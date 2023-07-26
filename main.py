@@ -29,7 +29,6 @@ async def main():
         print("----- Configuraciones iniciales RFID Production Manager -----")
         module_client, finished = await IothubClientInit().get_module_client()
 
-        print("------ Inicio sistema RFID Production Manager ------")
         pre = 0
         n_pre = 1
         process_state = 'deactive'
@@ -111,6 +110,7 @@ async def main():
 
         await modules_check.check_general_state()
 
+        print("------ Inicio sistema RFID Production Manager ------")
         tasks = [
             asyncio.create_task(check_sensor_in(sensor_check_time)),
             asyncio.create_task(check_sensor_out(sensor_check_time))

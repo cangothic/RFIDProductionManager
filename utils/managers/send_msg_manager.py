@@ -21,7 +21,7 @@ class SendMsgManager():
         msg_dict = {"general_state": True}
         msg_json = json.dumps(msg_dict, indent=4, sort_keys=True, default=str)
         msg = Message(msg_json)
-        await self.module_client.send_message_to_output(msg, "general_state")
+        await self.module_client.send_message_to_output(msg, "module_check")
         print("Mensaje de estado general enviado")
 
     async def active_ant(self):

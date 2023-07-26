@@ -13,7 +13,6 @@ class DmxLightManager():
     " Clase para el manejo del panel de luz DMX "
 
     def __init__(self) -> None:
-        # TODO: Coordinar verificación del puerto serial con antenas
         print('Inicializa el dmx')
         try:
             self.dmx_serial = DMX_Serial(port="/dev/ttyUSB1")

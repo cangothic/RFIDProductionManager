@@ -4,7 +4,7 @@
     Requirimientos =>
 """
 import asyncio
-
+import json
 
 class ModulesCheck():
     """
@@ -15,22 +15,20 @@ class ModulesCheck():
         self.ready = False
         self.modules = {
             "RFIDReaderManager": False,
-            "GHTDisconnectedManager": False,
-            "DBSynchronization": False
+            # "GHTDisconnectedManager": False,
+            # "DBSynchronization": False
         }
         self.send_msg_mgr = send_msg_mgr
 
     async def module_check(self):
         " Verifica el estado de todos los módulos "
-        print("verifica")
         if False not in self.modules.values():
             self.ready = True
 
     async def update_module_state(self, message):
         " Actualiza estado de inicialización de módulo"
         print("\nRecibe mensaje para actualizacion de estado de modulo")
-        # data = json.loads(message.data)
-        data = message
+        data = json.loads(message.data)
         print('data:', data)
         if data["state"]:
             self.modules[data["module"]] = data["state"]
@@ -39,7 +37,7 @@ class ModulesCheck():
     async def check_general_state(self):
         " Revisa si el sistema está listo "
         while not self.ready:
-            print("Faltan modulos")
-            await asyncio.sleep(5)
+            print("Faltan modulos por verificar")
+            await asyncio.sleep(20)
         await self.send_msg_mgr.send_general_state()
         return
