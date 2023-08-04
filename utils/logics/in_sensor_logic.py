@@ -11,7 +11,6 @@ import traceback
 import RPi.GPIO as GPIO
 
 from utils.managers.pilot_light_manager import PilotLightManager
-from utils.managers.dmx_light_manager import DmxLightManager
 
 class InSensorLogic():
     " Clase para manejo de la lógica del sensor de entrada "
@@ -25,7 +24,6 @@ class InSensorLogic():
         self.send_msg_mgr = send_msg_mgr
         self.motor_mgr = motor_mgr
         self.pilot_mgr = PilotLightManager(get_env_var)
-        self.dmx_mgr = DmxLightManager()
         self.pre = pre
         self.n_pre = n_pre
         self.in_s = self.n_pre
@@ -55,9 +53,8 @@ class InSensorLogic():
                     await self.send_msg_mgr.active_ant()
                     # Activa la banda
                     self.motor_mgr.active_motor()
-                    # Luces DMX en verde y enciende luz piloto verde
+                    # Enciende luz piloto verde
                     self.pilot_mgr.process_activated()
-                    self.dmx_mgr.process_activated()
                     process_state = 'active'
                     self.in_s = in_s_new
 
@@ -77,9 +74,8 @@ class InSensorLogic():
                     await self.send_msg_mgr.deactive_ant()
                     # Desactiva la banda
                     self.motor_mgr.deactive_motor()
-                    # Luces DMX en rojo y enciende luz piloto rojo
+                    # Enciende luz piloto rojo
                     self.pilot_mgr.process_deactivated()
-                    self.dmx_mgr.process_deactivated()
                     process_state = 'deactive'
             if in_s_new == self.pre and self.in_s_deact_time is not None:
                 self.in_s_deact_time = None
