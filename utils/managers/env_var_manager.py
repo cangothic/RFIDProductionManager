@@ -6,6 +6,7 @@
 
 import os
 import traceback
+from json import loads
 
 
 class GetEnvVarValue():
@@ -86,3 +87,21 @@ class GetEnvVarValue():
             )
             print('\nTraceback:', traceback.format_exc())
         return sensor_check_time
+
+    def get_read_user_mem(self):
+        """
+            Método que obtiene variable que habilita o deshabilita la lectura
+            de la memoria de usuario en la etiqueta RFID
+        """
+        try:
+            read_user_mem = loads(os.environ["USER_MEMORY"].lower())
+        except Exception as exc:
+            print(
+                """
+                    Excepcion al obtener variable que habilita o deshabilita la
+                    lectura de la memoria de usuario en la etiqueta RFID:
+                """,
+                exc
+            )
+            print('\nTraceback:', traceback.format_exc())
+        return read_user_mem
