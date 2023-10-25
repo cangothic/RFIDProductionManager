@@ -15,7 +15,7 @@ class ModulesCheck():
         self.ready = False
         self.modules = {
             "RFIDReaderManager": False,
-            "GHTDisconnectedManager": False,
+            # "GHTDisconnectedManager": False,
             # "DBSynchronization": False
         }
         self.send_msg_mgr = send_msg_mgr

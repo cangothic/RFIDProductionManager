@@ -33,7 +33,7 @@ async def main():
         n_pre = 1
         process_state = 'deactive'
         get_env_var = GetEnvVarValue()
-        get_info_tags = GetInfoTags()
+        get_info_tags = GetInfoTags(get_env_var.get_read_user_mem())
         send_msg_mgr = SendMsgManager(module_client)
         motor_mgr = MotorDriverManager(get_env_var)
         in_sensor_logic = InSensorLogic(
@@ -59,11 +59,12 @@ async def main():
                 await out_sensor_logic.check_logic(process_state)
 
         async def tags_actions(message):
-            print("\nRecibe etiquetas")
+            # print("\nRecibe etiquetas")
             tags = json.loads(message.data)["tags"]
+            print('Cantidad de etiquetas recibidas:', len(tags))
             list_info_tags = get_info_tags.get_info(tags)
             if list_info_tags:
-                print('Envia info a desconectado:', list_info_tags)
+                # print('Envia info a desconectado:', list_info_tags)
                 await send_msg_mgr.send_tags(list_info_tags)
             else:
                 print("No hay etiquetas validas")

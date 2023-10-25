@@ -4,7 +4,7 @@
   "image": {
     "repository": "wigacontaineriotedge.azurecr.io/rfidproductionmanager",
     "tag": {
-      "version": "0.4.2_MM",
+      "version": "0.4.3_MM",
       "platforms": {
         "amd64": "./Dockerfile.amd64",
         "amd64.debug": "./Dockerfile.amd64.debug",
