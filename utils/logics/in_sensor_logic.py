@@ -36,6 +36,7 @@ class InSensorLogic():
         " Función de revisión y aplicación de lógica del sensor de entrada "
         try:
             in_s_new = GPIO.input(self.in_s_pin)
+            # print("in_s_new:", in_s_new, "in_s:", self.in_s)
             # print('in_sensor:', in_s_new)
             if (
                 self.in_s == self.n_pre and in_s_new == self.pre and
@@ -43,12 +44,14 @@ class InSensorLogic():
             ):
                 if self.in_s_time is None:
                     self.in_s_time = datetime.now()
+                    # print('Reconoce interrupcion:', self.in_s_time)
                     self.in_s_time_sec = 0
                 else:
                     self.in_s_time_sec = (
                         datetime.now() - self.in_s_time
                     ).total_seconds()
                 if self.in_s_time_sec >= self.antibound_sensor:
+                    # print('Confirma interrupción:', self.in_s_time, "sec:", self.in_s_time_sec)
                     # Envía trama de activación de antena
                     await self.send_msg_mgr.active_ant()
                     # Activa la banda

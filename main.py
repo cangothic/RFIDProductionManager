@@ -42,6 +42,7 @@ async def main():
         out_sensor_logic = OutSensorLogic(pre, n_pre, motor_mgr, get_env_var)
         sensor_check_time = get_env_var.get_sensor_check_time()
         PeripheralConfig(get_env_var).set_peripherals()
+        motor_mgr.deactive_motor()
         modules_check = ModulesCheck(send_msg_mgr)
 
         async def check_sensor_in(sensor_check_time):
